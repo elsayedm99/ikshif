@@ -71,11 +71,29 @@ def create_app(settings: Settings | None = None, backend: Backend | None = None)
     settings = settings or Settings.load()
     backend = backend or make_backend(settings)
     audit = AuditLog(settings.audit_dir, enabled=settings.audit_enabled)
-    corrections = CorrectionStore(settings.corrections_dir, enabled=settings.corrections_enabled)
+    corrections = CorrectionStore(
+        settings.corrections_dir,
+        enabled=settings.corrections_enabled and not settings.demo_mode,
+    )
     index = BM25Index.from_dirs(settings.knowledge_dirs)
     # One draft at a time: a small CPU box is fastest when it is not juggling requests.
     gate = asyncio.Semaphore(1)
     waiting = {"n": 0}
+    # Demo mode only: recent run times per visitor, to protect the hosted model's budget.
+    recent: dict[str, list[float]] = {}
+
+    def demo_limits(request: Request, values: dict[str, str]) -> None:
+        if sum(len(v) for v in values.values()) > settings.demo_max_input_chars:
+            raise HTTPException(status_code=413, detail="input_too_long")
+        visitor = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+        visitor = visitor or (request.client.host if request.client else "-")
+        now = time.monotonic()
+        times = [t for t in recent.get(visitor, []) if now - t < 60]
+        if len(times) >= settings.demo_runs_per_minute:
+            raise HTTPException(status_code=429, detail="rate_limited")
+        recent[visitor] = times + [now]
+        if len(recent) > 5000:
+            recent.clear()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -156,15 +174,18 @@ def create_app(settings: Settings | None = None, backend: Backend | None = None)
             "pin_required": bool(settings.access_pin),
             "corrections_enabled": corrections.enabled,
             "disabled_tasks": sorted(settings.disabled_task_ids),
+            "demo": settings.demo_mode,
         }
 
     @app.post("/api/run")
-    async def run(body: RunRequest):
+    async def run(body: RunRequest, request: Request):
         task = TASKS.get(body.task)
         if task is None:
             raise HTTPException(status_code=404, detail="unknown_task")
         if task.id in settings.disabled_task_ids:
             raise HTTPException(status_code=403, detail="task_disabled")
+        if settings.demo_mode:
+            demo_limits(request, body.values)
         hits = index.search(body.values.get("question", "")) if task.uses_retrieval else []
         try:
             messages = build_messages(task, body.values, hits)

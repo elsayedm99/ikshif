@@ -48,3 +48,14 @@ ikshif bundle apply  /media/usb/update.tar.gz --pubkey /etc/ikshif/signing-key.p
 ```
 
 Run `ikshif eval` after any model update, before staff use it.
+
+## Public demo on Vercel (not for clinics)
+
+The hosted demo is for reviewers and partners to try the interface. It never handles real patient data.
+
+1. On [openrouter.ai](https://openrouter.ai), create an API key and give it a monthly credit limit (a few dollars covers thousands of drafts with Qwen3.5 9B).
+2. In Vercel, choose **Add New → Project** and import this repository. Vercel detects the FastAPI app in `app.py`.
+3. Under **Environment Variables**, add `IKSHIF_LLM_API_KEY` with the OpenRouter key. Do not commit the key.
+4. Deploy. Every push to `main` redeploys.
+
+Optional overrides, each as an environment variable: `IKSHIF_LLM_MODEL` (default `qwen/qwen3.5-9b`), `IKSHIF_DEMO_RUNS_PER_MINUTE` (default 6), `IKSHIF_DEMO_MAX_INPUT_CHARS` (default 2000). See `app.py` for the rest.

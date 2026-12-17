@@ -159,6 +159,14 @@ _SKIP_WORDS = {
     "history",
 }
 _OUTPUT_NEGATORS = {
+    # Dialect negation the model sometimes copies straight from the clinician's text.
+    "ما",
+    "مافي",
+    "ماعندو",
+    "ماعندها",
+    "معندوش",
+    "معندهاش",
+    "مش",
     "لا",
     "لم",
     "لن",

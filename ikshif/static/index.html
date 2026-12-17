@@ -11,28 +11,49 @@
 <body>
   <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 
-  <header class="top">
-    <div class="brand">
-      <img src="/static/icon.svg" alt="" width="36" height="36">
-      <div>
-        <h1>اكشف</h1>
-        <p class="brand-sub"><span id="clinic-name">Ikshif</span> · يعمل دون إنترنت</p>
-      </div>
+  <aside class="demo" id="demo-banner" hidden>
+    <div class="wrap">
+      <strong>نسخة تجريبية على الإنترنت. اكتب ملاحظات مختلَقة فقط، ولا تُدخل بيانات أي مريض.</strong>
+      <span class="demo-ar-more">في العيادة يعمل «اكشف» دون إنترنت على جهاز العيادة، ولا يخرج أي نص منها. هنا تُرسَل النصوص إلى نسخة سحابية من نموذج مفتوح.</span>
+      <span class="demo-en" lang="en" dir="ltr">Public demo: use made-up notes only. In a clinic, Ikshif runs offline on the clinic's own computer; this demo sends text to a cloud copy of an open model.</span>
     </div>
-    <ul class="chips" aria-live="polite">
-      <li class="chip" id="chip-model" data-state="unknown"><span class="dot" aria-hidden="true"></span><span class="chip-text">النموذج…</span></li>
-      <li class="chip" id="chip-power" data-state="unknown"><span class="chip-text">الطاقة…</span></li>
-      <li class="chip chip-quiet" id="chip-today"><span class="chip-text">—</span></li>
-    </ul>
+  </aside>
+
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <img src="/static/icon.svg" alt="" width="40" height="40">
+        <div>
+          <h1>اكشف</h1>
+          <p class="brand-sub"><span id="clinic-name">Ikshif</span> · <span id="mode-line">يعمل دون إنترنت</span></p>
+        </div>
+      </div>
+      <ul class="chips" aria-live="polite">
+        <li class="chip" id="chip-model" data-state="unknown"><span class="dot" aria-hidden="true"></span><span class="chip-text">النموذج…</span></li>
+        <li class="chip" id="chip-power" data-state="unknown"><span class="chip-text">الطاقة…</span></li>
+        <li class="chip chip-quiet" id="chip-today"><span class="chip-text">—</span></li>
+      </ul>
+    </div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="المهام" id="tabs"></nav>
+  <div class="wrap">
+    <nav class="tabs" role="tablist" aria-label="المهام" id="tabs"></nav>
 
-  <main id="main">
+    <ol class="steps" id="steps" aria-label="خطوات العمل">
+      <li data-step="write" data-state="now"><span class="step-n">١</span><span>اكتب</span></li>
+      <li data-step="review"><span class="step-n">٢</span><span>راجع وصحّح</span></li>
+      <li data-step="sign"><span class="step-n">٣</span><span>وقّع وانسخ</span></li>
+    </ol>
+  </div>
+
+  <main id="main" class="wrap">
     <form id="task-form" class="card" novalidate>
       <p class="hint" id="task-hint"></p>
       <div id="fields"></div>
-      <p class="dictation">للإملاء الصوتي استخدم زر الميكروفون في لوحة مفاتيح هاتفك.</p>
+      <div class="form-foot">
+        <p class="dictation">للإملاء الصوتي استخدم زر الميكروفون في لوحة مفاتيح هاتفك.</p>
+        <button type="button" class="linklike example-btn" id="example-btn" hidden>جرّب مثالاً مختلَقاً</button>
+      </div>
       <div class="actions">
         <button type="submit" class="btn btn-primary" id="run-btn">إنشاء المسودة</button>
         <button type="button" class="btn btn-ghost" id="clear-btn">مسح</button>
@@ -45,6 +66,11 @@
         <span>يجب أن يراجعها الطبيب ويوقّعها قبل استخدامها. ليست تشخيصاً.</span>
       </div>
       <p class="status-line" id="status-line" aria-live="polite"></p>
+      <div class="warnings" id="warnings" hidden role="alert">
+        <h3>نقاط تحتاج إلى تحقق</h3>
+        <ul id="warning-list"></ul>
+      </div>
+      <p class="no-warnings" id="no-warnings" hidden>لم تجد الفحوص التلقائية ما يستدعي التنبيه. راجع المسودة كاملة مع ذلك.</p>
       <div class="draft" id="draft" dir="auto" aria-live="polite"></div>
 
       <div class="citations" id="citations" hidden>
@@ -52,10 +78,6 @@
         <ol id="citation-list"></ol>
       </div>
 
-      <div class="warnings" id="warnings" hidden role="alert">
-        <h3>نقاط تحتاج إلى تحقق</h3>
-        <ul id="warning-list"></ul>
-      </div>
 
       <div class="edit" id="edit" hidden>
         <label for="edit-text">صحّح المسودة هنا. هذا هو النص الذي سيُنسخ.</label>
@@ -92,10 +114,10 @@
     </section>
   </main>
 
-  <footer class="foot">
+  <footer class="foot wrap">
     <p id="privacy-line">لا يُحفَظ أي نص خاص بالمريض على هذا الجهاز. يعمل كل شيء داخل العيادة.</p>
     <p id="withdraw-link-line" hidden><button type="button" class="linklike" id="withdraw-open">سحب تصحيح برقم الإيصال</button></p>
-    <p class="foot-en" lang="en" dir="ltr">Ikshif <span id="version"></span> · open source · not a medical device</p>
+    <p class="foot-en" lang="en" dir="ltr">Ikshif <span id="version"></span> · <a href="https://github.com/elsayedm99/ikshif" rel="noopener">open source</a> · not a medical device</p>
   </footer>
 
   <div class="pin" id="pin" hidden>

@@ -56,6 +56,13 @@ class Settings:
     # passes its own part of the test suite on this box; the clinic switches it on.
     disabled_tasks: str = "translate"
 
+    # Public hosted demo (for example on Vercel) with a cloud copy of an open model.
+    # Synthetic text only: the page says so, corrections are refused, input is
+    # capped and each visitor is rate-limited. Clinics never run in this mode.
+    demo_mode: bool = False
+    demo_max_input_chars: int = 2000
+    demo_runs_per_minute: int = 6
+
     audit_enabled: bool = True
     # Keep clinician corrections of drafts, with patient consent, as a clinic-owned dataset.
     # Off by default: a clinic turns it on only after agreeing the co-op data terms.

@@ -121,3 +121,18 @@ def test_eco_mode_is_reported(settings):
         )
     )
     assert evs[0][1]["eco"] is True
+
+
+def test_demo_mode_caps_input_rate_limits_and_refuses_corrections(settings):
+    settings.demo_mode = True
+    settings.corrections_enabled = True
+    settings.demo_runs_per_minute = 2
+    client = TestClient(create_app(settings))
+    status = client.get("/api/status").json()
+    assert status["demo"] is True and status["corrections_enabled"] is False
+    long = {"task": "visit_note", "values": {"notes": "ا" * 2001}}
+    assert client.post("/api/run", json=long).status_code == 413
+    body = {"task": "visit_note", "values": {"notes": "كحة من أسبوع"}}
+    assert client.post("/api/run", json=body).status_code == 200
+    assert client.post("/api/run", json=body).status_code == 200
+    assert client.post("/api/run", json=body).status_code == 429

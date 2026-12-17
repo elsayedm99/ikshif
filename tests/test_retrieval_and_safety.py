@@ -68,6 +68,8 @@ def test_reversed_negatives_are_flagged():
     # Sudanese and English cues, and a joined "and" before the cue.
     assert reversed_negatives("ما عندو حمى ومعندوش اسهال", "يعاني من اسهال. لا حمى.") == ["اسهال"]
     assert reversed_negatives("denies chest pain", "Chest pain since morning.") == ["chest"]
+    # A negation copied in dialect still counts as kept.
+    assert reversed_negatives("ما عندو حمى وما في ضيق نفس", "ما عندو حمى وما في ضيق نفس.") == []
     # A rephrased symptom is not checked rather than wrongly flagged.
     assert reversed_negatives("مفيش ترجيع", "لا يوجد قيء.") == []
 

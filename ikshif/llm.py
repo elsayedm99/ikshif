@@ -113,8 +113,12 @@ class OpenAICompatibleBackend:
             "stream": True,
         }
         if self.settings.disable_thinking:
-            # Understood by llama.cpp-based servers (llamafile, llama-server); ignored elsewhere.
-            payload["chat_template_kwargs"] = {"enable_thinking": False}
+            if "openrouter.ai" in self.settings.llm_base_url:
+                # OpenRouter's own switch for models that can reason before answering.
+                payload["reasoning"] = {"enabled": False}
+            else:
+                # Understood by llama.cpp-based servers (llamafile, llama-server).
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
         think = ThinkFilter()
         try:
             async with self._client.stream("POST", "/chat/completions", json=payload) as resp:
@@ -143,7 +147,9 @@ class OpenAICompatibleBackend:
             resp = await self._client.get("/models", timeout=3.0)
             resp.raise_for_status()
             data = resp.json().get("data") or []
-            model = data[0].get("id") if data else self.settings.llm_model
+            # A hosted API lists every model it serves; name the one configured.
+            named = self.settings.llm_model != "local"
+            model = self.settings.llm_model if named or not data else data[0].get("id")
             return {"ok": True, "model": model}
         except (httpx.HTTPError, ValueError) as exc:
             return {"ok": False, "model": None, "error": exc.__class__.__name__}

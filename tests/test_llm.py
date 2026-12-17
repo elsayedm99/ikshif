@@ -78,3 +78,38 @@ async def test_openai_backend_surfaces_http_errors():
     backend = OpenAICompatibleBackend(Settings(llm_base_url="http://box/v1"), client=client)
     with pytest.raises(BackendError, match="HTTP 500"):
         [p async for p in backend.stream([], max_tokens=5, temperature=0)]
+
+
+def test_openrouter_gets_its_own_no_thinking_switch():
+    import asyncio
+    import json as _json
+
+    import httpx
+
+    from ikshif.config import Settings
+    from ikshif.llm import OpenAICompatibleBackend
+
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(_json.loads(request.content))
+        return httpx.Response(
+            200, text='data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n'
+        )
+
+    settings = Settings(llm_base_url="https://openrouter.ai/api/v1", llm_model="qwen/qwen3.5-9b")
+    client = httpx.AsyncClient(
+        base_url=settings.llm_base_url, transport=httpx.MockTransport(handler)
+    )
+    backend = OpenAICompatibleBackend(settings, client=client)
+
+    async def go():
+        return [
+            p
+            async for p in backend.stream(
+                [{"role": "user", "content": "x"}], max_tokens=5, temperature=0
+            )
+        ]
+
+    assert "".join(asyncio.run(go())) == "ok"
+    assert seen["reasoning"] == {"enabled": False} and "chat_template_kwargs" not in seen

@@ -57,6 +57,12 @@ ikshif serve --mock
 
 Open <http://localhost:8000>. The mock backend restructures your input without any model, so you can try the interface, streaming, safety checks and sign-off flow on any laptop.
 
+## Public web demo
+
+`app.py` runs Ikshif as a public demo on Vercel, so anyone can try the interface and safety checks with made-up notes. It is not how clinics run Ikshif: the demo sends text to a cloud copy of an open model (Qwen3.5 9B through [OpenRouter](https://openrouter.ai)), so the page tells visitors to use synthetic notes only. Demo mode refuses corrections, keeps no logs, caps input length and rate-limits each visitor.
+
+To deploy your own: import this repository in Vercel, add one environment variable, `IKSHIF_LLM_API_KEY`, holding an OpenRouter key with a monthly credit limit, and deploy. Without the key the demo uses the mock backend.
+
 ## Run it offline with a real model
 
 ```bash

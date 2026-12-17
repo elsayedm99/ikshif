@@ -10,7 +10,43 @@ const state = {
   text: "",
   busy: false,
   correctionsEnabled: false,
+  demo: false,
 };
+
+// Made-up examples for the hosted demo, written the way clinicians in Egypt and Sudan write.
+const EXAMPLES = {
+  visit_note: {
+    notes:
+      "ولد عمرو ٧ سنين، أمو جات بيهو عشان كحة من ٥ يوم. ما عندو حمى وما في ضيق نفس. " +
+      "الحرارة ٣٧ والنبض ١٠٢. أمو قالت عندو حساسية من البنسلين. الصدر نضيف. " +
+      "الخطة: سوائل دافية ومتابعة بعد أسبوع لو ما اتحسن.",
+  },
+  referral: {
+    specialty: "عيادة النسا والتوليد",
+    notes:
+      "ست ٣٠ سنة حامل في الشهر السابع، الضغط ١٥٠/١٠٠ مرتين النهارده، عندها صداع ومفيش زغللة. " +
+      "مفيش ورم في الرجلين. عندها حساسية من الأسبرين. محتاجة تتحول للنسا والتوليد النهارده.",
+  },
+  playbook: { question: "أعمل إيه لو الكهربا قطعت والصندوق شغال على البطارية؟" },
+};
+
+const ERRORS = {
+  input_too_long: "النص أطول من المسموح به في النسخة التجريبية.",
+  rate_limited: "طلبات كثيرة في دقيقة واحدة. انتظر قليلاً ثم حاول مرة أخرى.",
+  task_disabled: "هذه المهمة غير مفعّلة على هذا الجهاز.",
+};
+
+// ---------- steps: write, review, sign ----------
+function setStep(step) {
+  const order = ["write", "review", "sign"];
+  const at = order.indexOf(step);
+  document.querySelectorAll("#steps li").forEach((li) => {
+    const i = order.indexOf(li.dataset.step);
+    li.dataset.state = i < at ? "done" : i === at ? "now" : "";
+    if (i === at) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+  });
+}
 
 const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 
@@ -38,9 +74,17 @@ async function refreshStatus() {
     const model = $("chip-model");
     const ok = s.model && s.model.ok;
     model.dataset.state = ok ? "ok" : "bad";
+    state.demo = Boolean(s.demo);
     model.querySelector(".chip-text").textContent = ok
-      ? (s.backend === "mock" ? "وضع تجريبي (بدون نموذج)" : "النموذج يعمل")
+      ? s.backend === "mock"
+        ? "وضع تجريبي (بدون نموذج)"
+        : state.demo
+          ? "نموذج مفتوح · سحابي للتجربة"
+          : "النموذج يعمل"
       : "النموذج غير متصل";
+    $("demo-banner").hidden = !state.demo;
+    $("example-btn").hidden = !state.demo;
+    $("mode-line").textContent = state.demo ? "نسخة تجريبية" : "يعمل دون إنترنت";
     model.title = ok ? s.model.model || "" : "";
 
     const power = $("chip-power");
@@ -52,7 +96,9 @@ async function refreshStatus() {
     power.querySelector(".chip-text").textContent = label;
 
     state.correctionsEnabled = Boolean(s.corrections_enabled);
-    $("privacy-line").textContent = state.correctionsEnabled
+    $("privacy-line").textContent = state.demo
+      ? "نسخة تجريبية: لا تحفظ النصوص، لكنها تُرسَل إلى نموذج سحابي. استخدم ملاحظات مختلَقة فقط."
+      : state.correctionsEnabled
       ? "لا يُحفَظ أي نص خاص بالمريض، إلا التصحيحات التي وافق عليها المريض بعد حذف بياناته. يعمل كل شيء داخل العيادة."
       : "لا يُحفَظ أي نص خاص بالمريض على هذا الجهاز. يعمل كل شيء داخل العيادة.";
     $("withdraw-link-line").hidden = !state.correctionsEnabled;
@@ -94,6 +140,7 @@ function selectTask(id) {
   state.current = state.tasks.find((t) => t.id === id);
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.id === "tab-" + id)));
   $("task-hint").textContent = state.current.hint_ar;
+  $("example-btn").hidden = !(state.demo && EXAMPLES[id]);
   const box = $("fields");
   box.replaceChildren();
   for (const f of state.current.fields) {
@@ -150,6 +197,8 @@ function resetOutput() {
   $("copy-btn").disabled = true;
   $("copied").hidden = true;
   $("status-line").textContent = "";
+  $("no-warnings").hidden = true;
+  setStep("write");
 }
 
 // ---------- rendering (text only, never innerHTML) ----------
@@ -198,6 +247,16 @@ function scheduleRender() {
   });
 }
 
+function fillExample() {
+  const example = EXAMPLES[state.current.id];
+  if (!example) return;
+  for (const [name, value] of Object.entries(example)) {
+    const el = $("f-" + name);
+    if (el) el.value = value;
+  }
+  $("run-btn").focus();
+}
+
 // ---------- running a task ----------
 async function runTask(event) {
   event.preventDefault();
@@ -224,7 +283,7 @@ async function runTask(event) {
     const res = await api("/api/run", { method: "POST", body: JSON.stringify({ task: state.current.id, values }) });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(body.detail || "HTTP " + res.status);
+      throw new Error(ERRORS[body.detail] || body.detail || "HTTP " + res.status);
     }
     await readEvents(res, started);
   } catch (err) {
@@ -278,6 +337,7 @@ function handleEvent(event, data, started) {
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     $("status-line").textContent = "اكتملت المسودة في " + toArabicDigits(secs) + " ثانية.";
     showWarnings(data.warnings || []);
+    setStep("review");
     $("edit-text").value = plainDraft();
     $("edit").hidden = false;
     $("signoff").hidden = false;
@@ -310,7 +370,12 @@ function showCitations(citations) {
 }
 
 function showWarnings(warnings) {
-  if (!warnings.length) return;
+  if (!warnings.length) {
+    $("no-warnings").hidden = false;
+    return;
+  }
+  $("warnings").querySelector("h3").textContent =
+    "نقاط تحتاج إلى تحقق (" + toArabicDigits(warnings.length) + ")";
   $("warning-list").replaceChildren(
     ...warnings.map((w) => {
       const li = document.createElement("li");
@@ -333,6 +398,7 @@ function showError(message) {
 // ---------- sign-off and copy ----------
 async function onSignoff() {
   const checked = $("signoff-box").checked;
+  setStep(checked ? "sign" : "review");
   $("copy-btn").disabled = !checked;
   if (checked && state.runId) {
     try {
@@ -485,6 +551,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("withdraw-close").addEventListener("click", () => ($("withdraw").hidden = true));
   $("withdraw-form").addEventListener("submit", submitWithdraw);
   $("pin-form").addEventListener("submit", submitPin);
+  $("example-btn").addEventListener("click", fillExample);
   start().catch(() => {});
   setInterval(refreshStatus, 30000);
 });
