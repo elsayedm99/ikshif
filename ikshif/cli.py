@@ -15,7 +15,7 @@ def _settings(args: argparse.Namespace) -> Settings:
     overrides = {}
     if getattr(args, "mock", False):
         overrides["backend"] = "mock"
-    for name in ("host", "port", "llm_base_url"):
+    for name in ("host", "port", "llm_base_url", "llm_model"):
         value = getattr(args, name, None)
         if value is not None:
             overrides[name] = value
@@ -247,16 +247,31 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host")
     s.add_argument("--port", type=int)
     s.add_argument("--llm-base-url", dest="llm_base_url")
+    s.add_argument(
+        "--llm-model",
+        dest="llm_model",
+        help="model name the server expects (Ollama: e.g. qwen3.5:9b)",
+    )
     s.set_defaults(func=cmd_serve)
 
     c = sub.add_parser("check", help="check the model server, power and playbook")
     c.add_argument("--mock", action="store_true")
     c.add_argument("--llm-base-url", dest="llm_base_url")
+    c.add_argument(
+        "--llm-model",
+        dest="llm_model",
+        help="model name the server expects (Ollama: e.g. qwen3.5:9b)",
+    )
     c.set_defaults(func=cmd_check)
 
     e = sub.add_parser("eval", help="run the Arabic clinic-task test suite")
     e.add_argument("--mock", action="store_true")
     e.add_argument("--llm-base-url", dest="llm_base_url")
+    e.add_argument(
+        "--llm-model",
+        dest="llm_model",
+        help="model name the server expects (Ollama: e.g. qwen3.5:9b)",
+    )
     e.add_argument("--cases", default="evals/cases")
     e.add_argument("--out", default="evals/reports")
     e.add_argument("--only", help="run one task only, e.g. visit_note")

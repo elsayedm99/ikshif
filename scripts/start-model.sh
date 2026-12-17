@@ -4,18 +4,27 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODEL="${IKSHIF_MODEL_FILE:-models/current.llamafile}"
 PORT="${IKSHIF_MODEL_PORT:-8081}"
 CTX="${IKSHIF_MODEL_CTX:-4096}"
 THREADS="${IKSHIF_MODEL_THREADS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
-
-if [[ ! -x "$MODEL" ]]; then
-  echo "No model at $MODEL. Run ./scripts/get-model.sh first." >&2
-  exit 1
+MODEL="${IKSHIF_MODEL_FILE:-}"
+if [[ -z "$MODEL" ]]; then
+  if [[ -e models/current.llamafile ]]; then MODEL=models/current.llamafile
+  elif [[ -e models/current.gguf ]]; then MODEL=models/current.gguf
+  else echo "No model found. Run ./scripts/get-model.sh first." >&2; exit 1
+  fi
 fi
 
 echo "Starting $MODEL on 127.0.0.1:$PORT (context $CTX, $THREADS threads)"
-# llamafile's --server mode runs the llama.cpp server. If your llamafile version
-# rejects a flag, run "$MODEL --help" and adjust; Ikshif only needs the
-# OpenAI-compatible /v1/chat/completions endpoint.
+if [[ "$MODEL" == *.gguf ]]; then
+  # Plain weights need a runtime: llamafile (preferred) or llama.cpp's llama-server.
+  if command -v llamafile >/dev/null; then
+    exec llamafile -m "$MODEL" --server --host 127.0.0.1 --port "$PORT" -c "$CTX" -t "$THREADS"
+  elif command -v llama-server >/dev/null; then
+    exec llama-server -m "$MODEL" --host 127.0.0.1 --port "$PORT" -c "$CTX" -t "$THREADS"
+  fi
+  echo "A .gguf model needs llamafile or llama-server on your PATH." >&2
+  exit 1
+fi
+# A .llamafile carries its own runtime. If your version rejects a flag, run "$MODEL --help".
 exec "$MODEL" --server --host 127.0.0.1 --port "$PORT" -c "$CTX" -t "$THREADS"

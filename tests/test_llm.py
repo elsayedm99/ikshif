@@ -113,3 +113,4 @@ def test_openrouter_gets_its_own_no_thinking_switch():
 
     assert "".join(asyncio.run(go())) == "ok"
     assert seen["reasoning"] == {"enabled": False} and "chat_template_kwargs" not in seen
+    assert seen["provider"] == {"data_collection": "deny"}

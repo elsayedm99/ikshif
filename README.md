@@ -59,7 +59,7 @@ Open <http://localhost:8000>. The mock backend restructures your input without a
 
 ## Public web demo
 
-`app.py` runs Ikshif as a public demo on Vercel, so anyone can try the interface and safety checks with made-up notes. It is not how clinics run Ikshif: the demo sends text to a cloud copy of an open model (Qwen3.5 9B through [OpenRouter](https://openrouter.ai)), so the page tells visitors to use synthetic notes only. Demo mode refuses corrections, keeps no logs, caps input length and rate-limits each visitor.
+`app.py` runs Ikshif as a public demo on Vercel, so anyone can try the interface and safety checks with made-up notes. It is not how clinics run Ikshif: the demo sends text to a cloud copy of an open model (Qwen3.5 397B, the largest model in the same open family the clinic box runs, through [OpenRouter](https://openrouter.ai), restricted to providers that do not store prompts), so the page tells visitors to use synthetic notes only. Demo mode refuses corrections, keeps no logs, caps input length and rate-limits each visitor.
 
 To deploy your own: import this repository in Vercel, add one environment variable, `IKSHIF_LLM_API_KEY`, holding an OpenRouter key with a monthly credit limit, and deploy. Without the key the demo uses the mock backend.
 
@@ -79,6 +79,17 @@ Ikshif talks to any OpenAI-compatible server on the box: llamafile, llama.cpp's 
 | `small` | Qwen3.5 2B (Q8) | 2.9 GB | 4 to 8 GB |
 | `default` | Qwen3.5 4B (Q5) | 3.9 GB | 8 GB |
 | `quality` | Gemma 4 E4B (Q5) | 6.7 GB | 16 GB |
+| `large` | Qwen3.8 27B (Q4) | 19.1 GB | 32 GB |
+
+**Newer models.** Open models improve every few months, and Ikshif is not tied to any of them. To try one:
+
+```bash
+./scripts/get-model.sh https://huggingface.co/<org>/<repo>/resolve/main/<model>.llamafile   # or a .gguf
+./scripts/start-model.sh
+ikshif eval            # run the exam before staff use it
+```
+
+A `.gguf` file needs `llamafile` or llama.cpp's `llama-server` on your PATH. With Ollama, skip both scripts: `ollama pull <model>`, then `ikshif serve --llm-base-url http://127.0.0.1:11434/v1 --llm-model <model>`.
 
 Arabic-first models such as QCRI's [Fanar](https://huggingface.co/QCRI/Fanar-1-9B) work too if you serve a GGUF build with `llama-server`. Choose a model by running the [test suite](#arabic-clinic-task-test-suite) on your own hardware, not by its general benchmark scores.
 

@@ -22,7 +22,7 @@ _DEMO_DEFAULTS = {
     "IKSHIF_DEMO_MODE": "true",
     "IKSHIF_LLM_BASE_URL": "https://openrouter.ai/api/v1",
     # The closest small open model to the clinic default (Qwen3.5 4B) that OpenRouter serves.
-    "IKSHIF_LLM_MODEL": "qwen/qwen3.5-9b",
+    "IKSHIF_LLM_MODEL": "qwen/qwen3.5-397b-a17b",
     "IKSHIF_CLINIC_NAME": "Ikshif demo",
     # Serverless functions may only write to /tmp, and the demo keeps no logs.
     "IKSHIF_DATA_DIR": "/tmp/ikshif",

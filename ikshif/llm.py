@@ -112,6 +112,9 @@ class OpenAICompatibleBackend:
             "temperature": temperature,
             "stream": True,
         }
+        if "openrouter.ai" in self.settings.llm_base_url:
+            # Route only to providers that neither store nor train on prompts.
+            payload["provider"] = {"data_collection": "deny"}
         if self.settings.disable_thinking:
             if "openrouter.ai" in self.settings.llm_base_url:
                 # OpenRouter's own switch for models that can reason before answering.
