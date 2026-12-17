@@ -136,3 +136,14 @@ def test_demo_mode_caps_input_rate_limits_and_refuses_corrections(settings):
     assert client.post("/api/run", json=body).status_code == 200
     assert client.post("/api/run", json=body).status_code == 200
     assert client.post("/api/run", json=body).status_code == 429
+
+
+def test_every_task_has_english_interface_text():
+    from ikshif.tasks import TASKS
+
+    for task in TASKS.values():
+        public = task.public()
+        assert public["title_en"] and public["hint_en"], task.id
+        for f in public["fields"]:
+            assert f["label_en"], (task.id, f["name"])
+            assert all(o["label_en"] for o in f["options"]), (task.id, f["name"])

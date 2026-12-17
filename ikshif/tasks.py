@@ -35,6 +35,8 @@ class Field:
     placeholder_ar: str = ""
     options: tuple[tuple[str, str], ...] = ()  # (value, Arabic label)
     required: bool = True
+    placeholder_en: str = ""
+    options_en: tuple[str, ...] = ()  # English labels, same order as options
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class Task:
     uses_retrieval: bool = False
     max_input_chars: int = 4000
     extra: dict = field(default_factory=dict)
+    hint_en: str = ""
 
     def public(self) -> dict:
         """What the web interface needs to render this task."""
@@ -57,6 +60,7 @@ class Task:
             "title_ar": self.title_ar,
             "title_en": self.title_en,
             "hint_ar": self.hint_ar,
+            "hint_en": self.hint_en,
             "fields": [
                 {
                     "name": f.name,
@@ -64,7 +68,15 @@ class Task:
                     "label_en": f.label_en,
                     "kind": f.kind,
                     "placeholder_ar": f.placeholder_ar,
-                    "options": [{"value": v, "label": label} for v, label in f.options],
+                    "placeholder_en": f.placeholder_en,
+                    "options": [
+                        {"value": v, "label": label, "label_en": en}
+                        for (v, label), en in zip(
+                            f.options,
+                            f.options_en or [label for _, label in f.options],
+                            strict=True,
+                        )
+                    ],
                     "required": f.required,
                 }
                 for f in self.fields
@@ -81,12 +93,15 @@ VISIT_NOTE = Task(
     title_ar="ملاحظة الزيارة",
     title_en="Visit note",
     hint_ar="اكتب أو أملِ ما حدث في الزيارة بأي لهجة، وسيُرتَّب في ملاحظة منظمة بالفصحى.",
+    hint_en="Write or dictate what happened in the visit, in any Arabic dialect or with English terms. "
+    "Ikshif turns it into a structured note in Modern Standard Arabic.",
     fields=(
         Field(
             "notes",
             "ملاحظات الزيارة",
             "Visit notes",
             placeholder_ar="مثال: سيدة ٣٤ سنة جاية بكحة من أسبوع وسخونية، الحرارة ٣٨.٢، النبض ٩٦ ...",
+            placeholder_en="e.g. 34-year-old woman, cough and fever for a week, temp 38.2, pulse 96 ... (any Arabic dialect)",
         ),
     ),
     sections=(
@@ -120,6 +135,8 @@ REFERRAL = Task(
     title_ar="خطاب إحالة",
     title_en="Referral letter",
     hint_ar="اكتب سبب الإحالة وما تعرفه عن المريض، واختر الجهة المحال إليها.",
+    hint_en="Write the reason for referral and what you know about the patient, and name where they are going. "
+    "The letter is drafted in Modern Standard Arabic.",
     fields=(
         Field(
             "specialty",
@@ -127,12 +144,14 @@ REFERRAL = Task(
             "Refer to",
             kind="text",
             placeholder_ar="مثال: عيادة الباطنة، مستشفى ...",
+            placeholder_en="e.g. Internal medicine clinic, ... Hospital",
         ),
         Field(
             "notes",
             "سبب الإحالة والمعلومات المتاحة",
             "Reason and available information",
             placeholder_ar="مثال: رجل ٥٨ سنة، سكر من ١٠ سنين، جرح في القدم اليمين مش بيلم من ٣ أسابيع ...",
+            placeholder_en="e.g. 58-year-old man, diabetic for 10 years, right foot wound not healing for 3 weeks ...",
         ),
     ),
     sections=(
@@ -165,6 +184,8 @@ TRANSLATE = Task(
     title_ar="ترجمة وتبسيط",
     title_en="Translate and simplify",
     hint_ar="لترجمة تعليمات أو ملاحظات بين العامية والفصحى والإنجليزية، أو تبسيطها للمريض.",
+    hint_en="Translate instructions or notes between dialect, Modern Standard Arabic and English, "
+    "or simplify them for a patient.",
     fields=(
         Field(
             "target",
@@ -176,12 +197,18 @@ TRANSLATE = Task(
                 ("msa", "عربية فصحى رسمية"),
                 ("en", "الإنجليزية"),
             ),
+            options_en=(
+                "Simple Arabic for the patient",
+                "Formal Modern Standard Arabic",
+                "English",
+            ),
         ),
         Field(
             "text",
             "النص",
             "Text",
             placeholder_ar="الصق النص أو أمْلِه هنا",
+            placeholder_en="Paste or dictate the text here",
         ),
     ),
     system_prompt=f"""[task:translate]
@@ -202,6 +229,8 @@ PLAYBOOK = Task(
     title_ar="اسأل دليل التشغيل",
     title_en="Ask the playbook",
     hint_ar="أسئلة عن تشغيل الصندوق وسياساته: الطاقة، التحديثات، حفظ البيانات، والإبلاغ عن الأخطاء.",
+    hint_en="Questions about running the box and its rules: power, updates, data, reporting mistakes. "
+    "Answers come from the clinic's own playbook, with sources.",
     fields=(
         Field(
             "question",
@@ -209,6 +238,7 @@ PLAYBOOK = Task(
             "Your question",
             kind="text",
             placeholder_ar="مثال: ماذا أفعل إذا انقطعت الكهرباء؟",
+            placeholder_en="e.g. What do I do if the power goes out?",
         ),
     ),
     uses_retrieval=True,
