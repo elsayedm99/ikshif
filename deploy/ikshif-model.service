@@ -1,0 +1,25 @@
+# systemd unit for the local model server.
+# Install: sudo cp deploy/*.service /etc/systemd/system/ && sudo systemctl enable --now ikshif-model ikshif
+[Unit]
+Description=Ikshif local model (llamafile)
+After=network.target
+
+[Service]
+Type=simple
+User=ikshif
+WorkingDirectory=/opt/ikshif
+# llamafile may unpack helper libraries into $HOME; give it a writable one.
+Environment=HOME=/var/lib/ikshif/model-home
+ExecStartPre=/usr/bin/mkdir -p /var/lib/ikshif/model-home
+ExecStart=/opt/ikshif/scripts/start-model.sh
+Restart=always
+RestartSec=5
+# The model only needs to read its own file and listen on localhost.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/ikshif
+
+[Install]
+WantedBy=multi-user.target

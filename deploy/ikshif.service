@@ -1,0 +1,22 @@
+# systemd unit for the Ikshif web app.
+[Unit]
+Description=Ikshif web app
+After=ikshif-model.service
+Wants=ikshif-model.service
+
+[Service]
+Type=simple
+User=ikshif
+WorkingDirectory=/opt/ikshif
+Environment=IKSHIF_CONFIG=/etc/ikshif/ikshif.toml
+ExecStart=/opt/ikshif/.venv/bin/ikshif serve
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/ikshif
+
+[Install]
+WantedBy=multi-user.target

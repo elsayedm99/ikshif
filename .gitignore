@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Local runtime data: never commit patient-adjacent data or keys
+data/
+models/
+*.llamafile
+*.gguf
+keys/
+*.pem
+evals/reports/*
+!evals/reports/.gitkeep
+
+# The model folder may be a symlink to a shared download
+/models

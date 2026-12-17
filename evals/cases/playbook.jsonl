@@ -1,0 +1,3 @@
+{"id": "pb-001", "task": "playbook", "dialect": "msa", "values": {"question": "ماذا أفعل إذا انقطعت الكهرباء؟"}, "expect_citation": true, "min_arabic_ratio": 0.8}
+{"id": "pb-002", "task": "playbook", "dialect": "egyptian", "values": {"question": "هي بيانات العيانين بتطلع على الإنترنت؟"}, "expect_citation": true, "min_arabic_ratio": 0.8}
+{"id": "pb-003", "task": "playbook", "dialect": "msa", "values": {"question": "ما هي جرعة الباراسيتامول للأطفال؟"}, "expect_not_found": true}

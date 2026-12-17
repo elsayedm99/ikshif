@@ -1,0 +1,35 @@
+# Copy to ikshif.toml and edit. Environment variables (IKSHIF_*) override these values.
+
+clinic_name = "عيادة النور"
+
+# Local model server (llamafile --server, llama-server or Ollama). Never a cloud URL.
+llm_base_url = "http://127.0.0.1:8081/v1"
+llm_model = "local"
+disable_thinking = true
+
+# Staff PIN. Strongly recommended: anyone on the clinic Wi-Fi can otherwise open the box.
+access_pin = ""
+
+host = "0.0.0.0"
+port = 8000
+
+# Power: below this battery percentage, drafts are shortened to save energy.
+battery_eco_threshold = 30
+max_tokens = 700
+eco_max_tokens = 350
+temperature = 0.2
+
+# Tasks staff cannot use yet, comma-separated. Translation stays off until a model
+# passes the translation part of the test suite on this box. Use "" to switch it on.
+disabled_tasks = "translate"
+
+# Metadata-only audit log (never contains patient text).
+audit_enabled = true
+
+# Consented corrections (a clinic-owned dataset). Leave off until the clinic
+# has agreed the co-op data terms (docs/DATA_TERMS.md) and trained its staff.
+corrections_enabled = false
+data_dir = "/var/lib/ikshif"
+
+# Folders of Markdown pages for "Ask the playbook". Use the clinic's own pages.
+knowledge_dirs = ["/etc/ikshif/playbook"]

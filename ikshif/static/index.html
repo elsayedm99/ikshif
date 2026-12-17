@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>اكشف · Ikshif</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+  <header class="top">
+    <div class="brand">
+      <img src="/static/icon.svg" alt="" width="36" height="36">
+      <div>
+        <h1>اكشف</h1>
+        <p class="brand-sub"><span id="clinic-name">Ikshif</span> · يعمل دون إنترنت</p>
+      </div>
+    </div>
+    <ul class="chips" aria-live="polite">
+      <li class="chip" id="chip-model" data-state="unknown"><span class="dot" aria-hidden="true"></span><span class="chip-text">النموذج…</span></li>
+      <li class="chip" id="chip-power" data-state="unknown"><span class="chip-text">الطاقة…</span></li>
+      <li class="chip chip-quiet" id="chip-today"><span class="chip-text">—</span></li>
+    </ul>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="المهام" id="tabs"></nav>
+
+  <main id="main">
+    <form id="task-form" class="card" novalidate>
+      <p class="hint" id="task-hint"></p>
+      <div id="fields"></div>
+      <p class="dictation">للإملاء الصوتي استخدم زر الميكروفون في لوحة مفاتيح هاتفك.</p>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="run-btn">إنشاء المسودة</button>
+        <button type="button" class="btn btn-ghost" id="clear-btn">مسح</button>
+      </div>
+    </form>
+
+    <section class="card output" id="output-card" hidden aria-labelledby="output-title">
+      <div class="draft-banner" role="note">
+        <strong id="output-title">مسودة</strong>
+        <span>يجب أن يراجعها الطبيب ويوقّعها قبل استخدامها. ليست تشخيصاً.</span>
+      </div>
+      <p class="status-line" id="status-line" aria-live="polite"></p>
+      <div class="draft" id="draft" dir="auto" aria-live="polite"></div>
+
+      <div class="citations" id="citations" hidden>
+        <h3>المصادر من دليل التشغيل</h3>
+        <ol id="citation-list"></ol>
+      </div>
+
+      <div class="warnings" id="warnings" hidden role="alert">
+        <h3>نقاط تحتاج إلى تحقق</h3>
+        <ul id="warning-list"></ul>
+      </div>
+
+      <div class="edit" id="edit" hidden>
+        <label for="edit-text">صحّح المسودة هنا. هذا هو النص الذي سيُنسخ.</label>
+        <textarea id="edit-text" dir="auto" spellcheck="false"></textarea>
+      </div>
+
+      <div class="signoff" id="signoff" hidden>
+        <label class="check">
+          <input type="checkbox" id="signoff-box">
+          <span>راجعتُ المسودة وصحّحتُها، وأتحمّل مسؤولية محتواها.</span>
+        </label>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="copy-btn" disabled>نسخ النص</button>
+          <span class="copied" id="copied" hidden>تم النسخ</span>
+        </div>
+      </div>
+
+      <div class="contribute" id="contribute" hidden>
+        <h3>ساهم بالتصحيح في بيانات العيادة</h3>
+        <p class="contribute-why">تصحيحاتك تعلّم النماذج العربية القادمة. تملكها العيادات، ولا تُشارَك إلا بشروط التعاونية، ويمكن للمريض سحبها في أي وقت.</p>
+        <label class="check">
+          <input type="checkbox" id="consent-box">
+          <span>وافق المريض على حفظ هذا التصحيح لتحسين النماذج، وأُخبر أنه يستطيع سحبه برقم الإيصال.</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="deid-box">
+          <span>حذفتُ الاسم وكل التفاصيل التي قد تكشف هوية المريض.</span>
+        </label>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost" id="contribute-btn" disabled>احفظ التصحيح</button>
+        </div>
+        <p class="receipt" id="receipt" hidden role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p id="privacy-line">لا يُحفَظ أي نص خاص بالمريض على هذا الجهاز. يعمل كل شيء داخل العيادة.</p>
+    <p id="withdraw-link-line" hidden><button type="button" class="linklike" id="withdraw-open">سحب تصحيح برقم الإيصال</button></p>
+    <p class="foot-en" lang="en" dir="ltr">Ikshif <span id="version"></span> · open source · not a medical device</p>
+  </footer>
+
+  <div class="pin" id="pin" hidden>
+    <form class="card pin-card" id="pin-form">
+      <h2>رمز الدخول</h2>
+      <p>أدخل رمز العيادة للمتابعة.</p>
+      <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" aria-label="رمز الدخول">
+      <p class="pin-error" id="pin-error" hidden>الرمز غير صحيح.</p>
+      <button class="btn btn-primary" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <div class="pin" id="withdraw" hidden>
+    <form class="card pin-card" id="withdraw-form">
+      <h2>سحب تصحيح</h2>
+      <p>أدخل رقم الإيصال الذي حصل عليه المريض. سيُحذف التصحيح نهائياً.</p>
+      <input id="withdraw-input" type="text" autocomplete="off" dir="ltr" aria-label="رقم الإيصال" placeholder="XXXX-XXXX">
+      <p class="withdraw-msg" id="withdraw-msg" hidden></p>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">حذف نهائي</button>
+        <button class="btn btn-ghost" type="button" id="withdraw-close">إغلاق</button>
+      </div>
+    </form>
+  </div>
+
+  <textarea id="copy-buffer" class="sr-only" aria-hidden="true" tabindex="-1"></textarea>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
